@@ -52,10 +52,12 @@ async function main(): Promise<void> {
   await pgServer.start();
 
   const devEnv = { ...process.env };
-  if (devEnv.DATABASE_URL && !devEnv.DATABASE_URL.includes("connection_limit=")) {
-    devEnv.DATABASE_URL += devEnv.DATABASE_URL.includes("?")
-      ? "&connection_limit=1&pool_timeout=30"
-      : "?connection_limit=1&pool_timeout=30";
+  if (devEnv.DATABASE_URL) {
+    const dbUrl = new URL(devEnv.DATABASE_URL);
+    dbUrl.searchParams.set("pgbouncer", "true");
+    dbUrl.searchParams.set("connection_limit", "1");
+    dbUrl.searchParams.set("pool_timeout", "30");
+    devEnv.DATABASE_URL = dbUrl.toString();
   }
 
   if (needsSeed) {

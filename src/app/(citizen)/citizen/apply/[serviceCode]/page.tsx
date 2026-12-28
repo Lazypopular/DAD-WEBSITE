@@ -16,6 +16,14 @@ export default async function CitizenApplyServicePage({
     redirect("/login");
   }
 
+  const activeUser = await prisma.user.findFirst({
+    where: { id: session.userId, isActive: true },
+    select: { id: true, fullNameTh: true },
+  });
+  if (!activeUser) {
+    redirect("/api/v1/auth/logout");
+  }
+
   const { serviceCode } = await params;
   const service = await prisma.serviceDefinition.findUnique({
     where: { code: decodeURIComponent(serviceCode) },

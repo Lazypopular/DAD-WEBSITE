@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   Building2,
@@ -47,8 +46,11 @@ const DEV_STAFF_ACCOUNTS = [
 ];
 
 export function LoginTabs({ initialTab, isDevMode, errorCode }: LoginTabsProps) {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"citizen" | "staff">(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [citizenMode, setCitizenMode] = useState<"LOGIN" | "REGISTER">("LOGIN");
   const [accountType, setAccountType] = useState<"CITIZEN" | "JURISTIC">("CITIZEN");
 
@@ -154,14 +156,13 @@ export function LoginTabs({ initialTab, isDevMode, errorCode }: LoginTabsProps) 
       if (!res.ok || !json.success || !json.data) {
         const firstDetail = json.error?.details?.[0]?.issue;
         setErrorMessage(firstDetail ?? json.error?.message ?? "ยืนยันรหัส OTP ไม่สำเร็จ");
+        setIsLoading(false);
         return;
       }
 
-      router.push(json.data.redirectTo);
-      router.refresh();
+      window.location.assign(json.data.redirectTo);
     } catch {
       setErrorMessage("เกิดข้อผิดพลาดในการตรวจสอบรหัส OTP");
-    } finally {
       setIsLoading(false);
     }
   }
@@ -189,14 +190,13 @@ export function LoginTabs({ initialTab, isDevMode, errorCode }: LoginTabsProps) 
 
       if (!res.ok || !json.success || !json.data) {
         setErrorMessage(json.error?.message ?? "เข้าสู่ระบบเจ้าหน้าที่ไม่สำเร็จ");
+        setIsLoading(false);
         return;
       }
 
-      router.push(json.data.redirectTo);
-      router.refresh();
+      window.location.assign(json.data.redirectTo);
     } catch {
       setErrorMessage("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
-    } finally {
       setIsLoading(false);
     }
   }
@@ -348,7 +348,7 @@ export function LoginTabs({ initialTab, isDevMode, errorCode }: LoginTabsProps) 
                   <input
                     type="text"
                     inputMode="numeric"
-                    maxLength={13}
+                    maxLength={20}
                     required
                     value={citizenOrTaxId}
                     onChange={(e) => setCitizenOrTaxId(e.target.value)}

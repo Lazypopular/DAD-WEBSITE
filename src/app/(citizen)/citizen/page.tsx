@@ -59,7 +59,7 @@ export default async function CitizenDashboardPage() {
   ]);
 
   if (!user) {
-    redirect("/login");
+    redirect("/api/v1/auth/logout");
   }
 
   return (

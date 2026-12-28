@@ -55,6 +55,7 @@ async function main(): Promise<void> {
 
   const staffUsers = [
     {
+      id: "seed_staff_engineer",
       email: "engineer@municipality.go.th",
       fullNameTh: "นายวิศรุต ตรวจแบบ",
       positionTitle: "นายช่างโยธาชำนาญงาน (ผู้ตรวจแบบ)",
@@ -64,6 +65,7 @@ async function main(): Promise<void> {
       canSignPermit: false,
     },
     {
+      id: "seed_staff_head",
       email: "head.building@municipality.go.th",
       fullNameTh: "นางสาวศิริพร ควบคุมอาคาร",
       positionTitle: "หัวหน้าฝ่ายควบคุมอาคารและผังเมือง",
@@ -73,6 +75,7 @@ async function main(): Promise<void> {
       canSignPermit: false,
     },
     {
+      id: "seed_staff_director",
       email: "director.eng@municipality.go.th",
       fullNameTh: "นายพงศ์ศักดิ์ ช่างหลวง",
       positionTitle: "ผู้อำนวยการกองช่าง",
@@ -82,6 +85,7 @@ async function main(): Promise<void> {
       canSignPermit: false,
     },
     {
+      id: "seed_staff_clerk",
       email: "clerk@municipality.go.th",
       fullNameTh: "นายเกรียงไกร บริหารท้องถิ่น",
       positionTitle: "ปลัดเทศบาล",
@@ -91,6 +95,7 @@ async function main(): Promise<void> {
       canSignPermit: false,
     },
     {
+      id: "seed_staff_mayor",
       email: "mayor@municipality.go.th",
       fullNameTh: "นายธนากร พัฒนาเมือง",
       positionTitle: "นายกเทศมนตรี (ผู้มีอำนาจลงนามใบอนุญาต อ.1)",
@@ -100,6 +105,7 @@ async function main(): Promise<void> {
       canSignPermit: true,
     },
     {
+      id: "seed_staff_admin",
       email: "admin@municipality.go.th",
       fullNameTh: "ผู้ดูแลระบบกลาง แพลตฟอร์มดิจิทัล",
       positionTitle: "นักวิชาการคอมพิวเตอร์ชำนาญการ",
@@ -141,6 +147,7 @@ async function main(): Promise<void> {
       fullNameTh: "นายสมชาย ใจดี (ประชาชนผู้ยื่นคำขอ)",
     },
     create: {
+      id: "seed_citizen_somchai",
       accountType: AccountType.CITIZEN,
       role: RoleCode.CITIZEN,
       fullNameTh: "นายสมชาย ใจดี (ประชาชนผู้ยื่นคำขอ)",

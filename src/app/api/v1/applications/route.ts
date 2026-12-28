@@ -61,6 +61,19 @@ export async function POST(request: Request) {
     });
   }
 
+  const applicantExists = await prisma.user.findFirst({
+    where: { id: session.userId, isActive: true },
+    select: { id: true },
+  });
+  if (!applicantExists) {
+    return apiError(
+      "SESSION_EXPIRED",
+      "เซสชันหมดอายุหรือไม่พบบัญชีผู้ใช้ กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่อีกครั้ง",
+      401,
+      { requestId: ctx.requestId },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();

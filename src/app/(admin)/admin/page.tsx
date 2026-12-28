@@ -12,6 +12,14 @@ export default async function AdminAndAuditPage() {
     redirect("/login?tab=staff");
   }
 
+  const currentAdmin = await prisma.user.findFirst({
+    where: { id: session.userId, isActive: true },
+    select: { id: true },
+  });
+  if (!currentAdmin) {
+    redirect("/api/v1/auth/logout?tab=staff");
+  }
+
   const [users, recentAuditLogs, totalUsers, totalApplications, totalAuditLogs] = await Promise.all(
     [
       prisma.user.findMany({

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Building2, LogOut, ShieldCheck, UserCheck } from "lucide-react";
+import { Building2, LogOut, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { prisma } from "@/lib/db";
 import { getCurrentSession, getDefaultPortalPath } from "@/modules/auth/session";
 import {
   EXECUTIVE_DASHBOARD_ROLES,
@@ -8,7 +9,14 @@ import {
 } from "@/modules/auth/rbac";
 
 export async function TopNav() {
-  const session = await getCurrentSession();
+  const rawSession = await getCurrentSession();
+  const verifiedUser = rawSession
+    ? await prisma.user.findFirst({
+        where: { id: rawSession.userId, isActive: true },
+        select: { id: true, fullNameTh: true, role: true },
+      })
+    : null;
+
   const orgName = process.env.NEXT_PUBLIC_ORG_NAME ?? "เทศบาลนครตัวอย่าง (แพลตฟอร์มบริการดิจิทัล อปท.)";
 
   return (
@@ -36,37 +44,49 @@ export async function TopNav() {
             หน้าหลัก
           </Link>
 
-          {session ? (
+          {verifiedUser ? (
             <>
               <Link
-                href={getDefaultPortalPath(session.role)}
-                className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20 sm:text-sm"
+                href={getDefaultPortalPath(verifiedUser.role)}
+                prefetch={false}
+                className="rounded-md bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25 sm:text-sm"
               >
                 แดชบอร์ดของฉัน
               </Link>
 
-              {OFFICER_PORTAL_ROLES.includes(session.role) && (
+              {OFFICER_PORTAL_ROLES.includes(verifiedUser.role) && (
                 <Link
                   href="/officer"
+                  prefetch={false}
                   className="rounded-md px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white sm:text-sm"
                 >
                   ระบบตรวจแบบ/อนุมัติ
                 </Link>
               )}
 
-              {EXECUTIVE_DASHBOARD_ROLES.includes(session.role) && (
+              {EXECUTIVE_DASHBOARD_ROLES.includes(verifiedUser.role) && (
                 <Link
                   href="/admin"
+                  prefetch={false}
                   className="rounded-md px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-white/10 sm:text-sm"
                 >
                   ผู้บริหาร &amp; Audit Log
                 </Link>
               )}
 
-              <div className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs md:flex">
+              <Link
+                href={verifiedUser.role === "CITIZEN" ? "/login?tab=staff" : "/login?switch=1"}
+                prefetch={false}
+                className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+              >
+                <Users className="h-3.5 w-3.5 text-gov-gold" />
+                สลับบัญชี
+              </Link>
+
+              <div className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs lg:flex">
                 <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="font-semibold text-white">{session.fullNameTh}</span>
-                <span className="text-slate-300">({ROLE_LABELS_TH[session.role]})</span>
+                <span className="font-semibold text-white">{verifiedUser.fullNameTh}</span>
+                <span className="text-slate-300">({ROLE_LABELS_TH[verifiedUser.role]})</span>
               </div>
 
               <form action="/api/v1/auth/logout" method="POST">
@@ -80,13 +100,23 @@ export async function TopNav() {
               </form>
             </>
           ) : (
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 rounded-md bg-gov-gold px-4 py-2 text-xs font-semibold text-gov-navy shadow-sm transition hover:bg-amber-400 sm:text-sm"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              เข้าสู่ระบบ / ยืนยันตัวตน ThaID
-            </Link>
+            <>
+              <Link
+                href="/login?tab=staff"
+                prefetch={false}
+                className="rounded-md border border-white/25 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/15 sm:text-sm"
+              >
+                สำหรับเจ้าหน้าที่ อปท.
+              </Link>
+              <Link
+                href="/login"
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 rounded-md bg-gov-gold px-4 py-2 text-xs font-semibold text-gov-navy shadow-sm transition hover:bg-amber-400 sm:text-sm"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                เข้าสู่ระบบประชาชน / ThaID
+              </Link>
+            </>
           )}
         </nav>
       </div>

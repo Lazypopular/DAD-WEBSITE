@@ -47,7 +47,7 @@ export default async function OfficerBackOfficePage() {
   ]);
 
   if (!officer) {
-    redirect("/login?tab=staff");
+    redirect("/api/v1/auth/logout?tab=staff");
   }
 
   const myPendingQueue = incomingApplications.filter((app) => {

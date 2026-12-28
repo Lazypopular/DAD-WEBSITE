@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { PermitWorkType } from "@prisma/client";
 import {
   AlertCircle,
@@ -56,7 +55,6 @@ export function PermitApplicationWizard({
   customFields,
   isDevMode,
 }: PermitApplicationWizardProps) {
-  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
 
   // Step 1
@@ -233,14 +231,13 @@ export function PermitApplicationWizard({
       if (!res.ok || !json.success || !json.data) {
         const detail = json.error?.details?.[0]?.issue;
         setErrorMessage(detail ?? json.error?.message ?? "ไม่สามารถส่งคำขออนุญาตได้");
+        setIsSubmitting(false);
         return;
       }
 
-      router.push(`/citizen/applications/${json.data.id}`);
-      router.refresh();
+      window.location.assign(`/citizen/applications/${json.data.id}`);
     } catch {
       setErrorMessage("เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
-    } finally {
       setIsSubmitting(false);
     }
   }

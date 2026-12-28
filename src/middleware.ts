@@ -21,11 +21,21 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 
   if (!session) {
     const loginUrl = new URL("/login", request.url);
+    if (isOfficerPath || isAdminPath) {
+      loginUrl.searchParams.set("tab", "staff");
+    }
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isCitizenPath && session.role !== "CITIZEN" && session.role !== "SYSTEM_ADMIN") {
+  const isApplicationDetailPath = pathname.startsWith("/citizen/applications/");
+
+  if (
+    isCitizenPath &&
+    session.role !== "CITIZEN" &&
+    session.role !== "SYSTEM_ADMIN" &&
+    !(isApplicationDetailPath && OFFICER_PORTAL_ROLES.includes(session.role))
+  ) {
     return NextResponse.redirect(new URL(getDefaultPortalPath(session.role), request.url));
   }
 
