@@ -17,9 +17,16 @@ async function main(): Promise<void> {
   console.log("[Dev] PostgreSQL ready. Launching Next.js dev server on http://localhost:3000 ...");
 
   const nextBin = path.resolve(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+  const devEnv = { ...process.env };
+  if (devEnv.DATABASE_URL && !devEnv.DATABASE_URL.includes("connection_limit=")) {
+    devEnv.DATABASE_URL += devEnv.DATABASE_URL.includes("?")
+      ? "&connection_limit=1&pool_timeout=30"
+      : "?connection_limit=1&pool_timeout=30";
+  }
+
   const nextProc = spawn(process.execPath, [nextBin, "dev"], {
     stdio: "inherit",
-    env: process.env,
+    env: devEnv,
   });
 
   const cleanup = async () => {

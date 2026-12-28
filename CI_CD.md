@@ -95,8 +95,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
@@ -114,7 +112,7 @@ jobs:
       # ขั้นตอนที่ 2: ตรวจสอบโครงสร้างฐานข้อมูลและสร้าง Prisma Client
       - name: Validate Prisma Schema & Generate Client
         run: |
-          npx prisma validate
+          pnpm exec prisma validate
           pnpm db:generate
 
       # ขั้นตอนที่ 3: ตรวจสอบ Static Analysis & Strict TypeScript
