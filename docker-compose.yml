@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gov_permit_db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: gov_admin
+      POSTGRES_PASSWORD: dev_only_change_in_prod
+      POSTGRES_DB: gov_building_permit
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: gov_permit_storage
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minio_admin
+      MINIO_ROOT_PASSWORD: dev_only_minio_password
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  minio_data:

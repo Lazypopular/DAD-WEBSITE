@@ -1,0 +1,139 @@
+import { redirect } from "next/navigation";
+import { BadgeCheck, CheckCircle2, ClipboardCheck, Clock, FileSignature, Lock } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { getCurrentSession } from "@/modules/auth/session";
+import { OFFICER_PORTAL_ROLES, ROLE_LABELS_TH, canOfficerActOnStep } from "@/modules/auth/rbac";
+
+export default async function OfficerBackOfficePage() {
+  const session = await getCurrentSession();
+  if (!session || !OFFICER_PORTAL_ROLES.includes(session.role)) {
+    redirect("/login?tab=staff");
+  }
+
+  const [officer, workflow] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.userId },
+      include: { department: true },
+    }),
+    prisma.workflowDefinition.findUnique({
+      where: { code: "WF_BUILDING_PERMIT_A1" },
+      include: {
+        steps: { orderBy: { stepOrder: "asc" } },
+      },
+    }),
+  ]);
+
+  if (!officer) {
+    redirect("/login?tab=staff");
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* Officer RBAC Identity Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gov-navy/10 px-3 py-1 text-xs font-bold text-gov-navy">
+              <BadgeCheck className="h-4 w-4 text-gov-teal" />
+              ระบบปฏิบัติงานเจ้าหน้าที่ (Officer Back-Office Portal)
+            </span>
+            <h1 className="mt-2 text-2xl font-bold text-gov-navy">{officer.fullNameTh}</h1>
+            <p className="mt-0.5 text-sm text-slate-600">
+              ตำแหน่ง: <strong>{officer.positionTitle ?? ROLE_LABELS_TH[officer.role]}</strong> •
+              สังกัด: <strong>{officer.department?.nameTh ?? "ส่วนกลาง"}</strong>
+            </p>
+          </div>
+
+          <div
+            className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs ${
+              officer.canSignPermit
+                ? "border-amber-300 bg-amber-50 text-amber-950"
+                : "border-slate-200 bg-slate-50 text-slate-700"
+            }`}
+          >
+            <FileSignature className="h-5 w-5 shrink-0 text-gov-gold" />
+            <div>
+              <p className="font-bold">
+                สิทธิ์ลงลายมือชื่อดิจิทัล (e-Signature ใบ อ.1):{" "}
+                {officer.canSignPermit ? "มีอำนาจลงนามอนุมัติ" : "ผู้ตรวจพิจารณา/กลั่นกรอง"}
+              </p>
+              <p className="text-[11px] opacity-80">RBAC Role: {officer.role}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Live RBAC Workflow Authorization Matrix */}
+      {workflow && (
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-lg font-bold text-gov-navy">{workflow.nameTh}</h2>
+              <p className="text-xs text-slate-500">
+                ระบบตรวจสอบสิทธิ์ RBAC ตามบทบาท สังกัดกอง/สำนัก และอำนาจลงนามโดยอัตโนมัติ
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+              <ClipboardCheck className="h-4 w-4" />
+              พร้อมรับแฟ้มคำขอใน Phase 2–3
+            </span>
+          </div>
+
+          <div className="mt-5 space-y-3">
+            {workflow.steps.map((step) => {
+              const isAuthorized = canOfficerActOnStep(session, step);
+              return (
+                <div
+                  key={step.id}
+                  className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 transition ${
+                    isAuthorized
+                      ? "border-gov-teal bg-teal-50/40 ring-1 ring-gov-teal/30"
+                      : "border-slate-200 bg-slate-50/50 opacity-75"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        isAuthorized ? "bg-gov-teal text-white" : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {step.stepOrder}
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-gov-navy">{step.nameTh}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        บทบาทที่กำหนด: <strong>{ROLE_LABELS_TH[step.requiredRole]}</strong> • สังกัด:{" "}
+                        <code className="font-mono">{step.departmentCode ?? "ANY"}</code> • กรอบเวลา
+                        SLA: {step.slaHours} ชั่วโมง
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    {isAuthorized ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-gov-teal px-3.5 py-1.5 text-xs font-bold text-white">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        ขั้นตอนในความรับผิดชอบของคุณ
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-500">
+                        <Lock className="h-3.5 w-3.5" />
+                        จำกัดสิทธิ์เฉพาะตำแหน่งที่กำหนด
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
+            <Clock className="h-4 w-4 text-gov-gold" />
+            ทุกการอนุมัติหรือส่งกลับแก้ไขจะถูกบันทึกลงตาราง AuditLog แบบ Append-Only พร้อม IP Address
+            และเวลาประทับมาตรฐาน
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

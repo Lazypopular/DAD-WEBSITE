@@ -1,4 +1,5 @@
 # Continuous Integration & Security Quality Gate (CI/CD)
+
 ## ระบบตรวจสอบคุณภาพโค้ดและความมั่นคงปลอดภัยอัตโนมัติ
 
 เอกสารนี้กำหนดขั้นตอนการทำงานของระบบตรวจสอบคุณภาพโค้ดอัตโนมัติบน **GitHub Actions** เพื่อรับประกันว่าโค้ดทุกชุดที่จะถูกรวมเข้าสู่สายงานหลัก (`develop` และ `main`) มีความถูกต้องตามหลัก TypeScript ผ่านการทดสอบหน่วยย่อย ไม่มีช่องโหว่แพ็กเกจระดับร้ายแรง และสามารถ Build ขึ้นใช้งานจริงได้ 100%
@@ -94,8 +95,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
@@ -113,7 +112,7 @@ jobs:
       # ขั้นตอนที่ 2: ตรวจสอบโครงสร้างฐานข้อมูลและสร้าง Prisma Client
       - name: Validate Prisma Schema & Generate Client
         run: |
-          npx prisma validate
+          pnpm exec prisma validate
           pnpm db:generate
 
       # ขั้นตอนที่ 3: ตรวจสอบ Static Analysis & Strict TypeScript

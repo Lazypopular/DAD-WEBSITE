@@ -1,4 +1,5 @@
 # Software Architecture & Security Contract
+
 ## สถาปัตยกรรมระบบและมาตรฐานความมั่นคงปลอดภัย (สกมช. / PDPA / TOR)
 
 เอกสารนี้กำหนดสถาปัตยกรรมซอฟต์แวร์และข้อบังคับด้านความมั่นคงปลอดภัยของแพลตฟอร์มบริการดิจิทัลภาครัฐและระบบขออนุญาตก่อสร้างออนไลน์ โดยออกแบบให้รองรับการตรวจสอบ **Vulnerability Assessment (VA)** และ **Penetration Testing (Pentest)** จากผู้ตรวจอิสระภายนอกโดยไม่มีช่องโหว่ระดับ High หรือ Critical
@@ -28,13 +29,13 @@
 
 เพื่อให้พัฒนาและทดสอบระบบได้ครบทุกกระบวนการ (End-to-End) ทันทีโดยไม่ต้องรอ Credential จริงจากหน่วยงานรัฐ และสามารถสลับขึ้น Production ได้โดยไม่ต้องแก้ Business Logic ระบบเชื่อมต่อภายนอกทั้งหมดต้องเขียนผ่าน **Interface / Adapter Pattern** ควบคุมด้วย Environment Variable:
 
-| บริการภายนอก | `MOCK` Adapter (สำหรับ Dev / Demo / Automated Test) | `PRODUCTION` Adapter (สำหรับติดตั้งใช้งานจริง) |
-|---|---|---|
-| **Digital ID (`ThaID` / `ทางรัฐ`)** | หน้าจำลอง OAuth2 Consent ของ ThaID เลือกบัญชีประชาชนทดสอบได้ทันที | OAuth 2.0 / OpenID Connect เชื่อมต่อระบบ DOPA ThaID จริง |
-| **OTP & SMS / LINE / Email** | บันทึกข้อความและรหัส OTP ลงฐานข้อมูล Dev Inbox + แสดงบนหน้าจอ Dev Toolbar | เชื่อมต่อ SMS Gateway ภาครัฐ, LINE Messaging API (LINE OA), และ SMTP |
-| **Virus Scanner** | ตรวจสอบไฟล์จำลองมาตรฐาน `EICAR-Test-File` และตรวจ Magic Bytes | ส่งไฟล์สแกนผ่าน **ClamAV Daemon (`clamd`)** บน Docker / Internal Network |
-| **e-Signature (ลงนามใบ อ.1)** | สร้างลายเซ็นดิจิทัลด้วย Development RSA/ECDSA Certificate + ประทับเวลา | เชื่อมต่อ PKI / Hardware Token / CA Certificate ของผู้มีอำนาจลงนามตามกฎหมาย |
-| **Document Storage** | MinIO (S3-Compatible Local Container) หรือ Local Encrypted Storage | Private S3-Compatible Object Storage บน Cloud ภาครัฐ (GDCC) หรือ On-Premise |
+| บริการภายนอก                        | `MOCK` Adapter (สำหรับ Dev / Demo / Automated Test)                 | `PRODUCTION` Adapter (สำหรับติดตั้งใช้งานจริง)                                  |
+| ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| **Digital ID (`ThaID` / `ทางรัฐ`)** | หน้าจำลอง OAuth2 Consent ของ ThaID เลือกบัญชีประชาชนทดสอบได้ทันที         | OAuth 2.0 / OpenID Connect เชื่อมต่อระบบ DOPA ThaID จริง                      |
+| **OTP & SMS / LINE / Email**       | บันทึกข้อความและรหัส OTP ลงฐานข้อมูล Dev Inbox + แสดงบนหน้าจอ Dev Toolbar | เชื่อมต่อ SMS Gateway ภาครัฐ, LINE Messaging API (LINE OA), และ SMTP          |
+| **Virus Scanner**                  | ตรวจสอบไฟล์จำลองมาตรฐาน `EICAR-Test-File` และตรวจ Magic Bytes       | ส่งไฟล์สแกนผ่าน **ClamAV Daemon (`clamd`)** บน Docker / Internal Network     |
+| **e-Signature (ลงนามใบ อ.1)**      | สร้างลายเซ็นดิจิทัลด้วย Development RSA/ECDSA Certificate + ประทับเวลา    | เชื่อมต่อ PKI / Hardware Token / CA Certificate ของผู้มีอำนาจลงนามตามกฎหมาย     |
+| **Document Storage**               | MinIO (S3-Compatible Local Container) หรือ Local Encrypted Storage  | Private S3-Compatible Object Storage บน Cloud ภาครัฐ (GDCC) หรือ On-Premise |
 
 ---
 
@@ -94,6 +95,7 @@ prisma/
 ## 4. มาตรฐานความมั่นคงปลอดภัยตามเกณฑ์ สกมช. และ PDPA
 
 ### 4.1 การเข้ารหัสข้อมูลส่วนบุคคล (Data Encryption in Transit & at Rest)
+
 1. **In Transit:** บังคับใช้ HTTPS (`TLS 1.3` หรือขั้นต่ำ `TLS 1.2` แข็งแรงสูง) พร้อมตั้งค่า HTTP Headers มาตรฐาน:
    - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` (HSTS)
    - `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`
@@ -103,6 +105,7 @@ prisma/
    - การแสดงผลบนหน้าจอต้องทำ **Data Masking** เป็นค่าเริ่มต้น (เช่น `1-1005-XXXXX-12-3`) และบันทึก Audit Log ทุกครั้งที่มีเจ้าหน้าที่กดดูข้อมูลเต็มตามสิทธิ์
 
 ### 4.2 ระบบบันทึกประวัติการใช้งาน (Audit Logs & Traffic Logs >= 90 วัน)
+
 - บันทึกทุกเหตุการณ์สำคัญ (`LOGIN`, `LOGIN_FAILED`, `SUBMIT_APPLICATION`, `UPLOAD_DOCUMENT`, `VIEW_PII`, `WORKFLOW_APPROVE`, `WORKFLOW_RETURN`, `SIGN_PERMIT`, `RBAC_CHANGE`)
 - ข้อมูลที่ต้องบันทึกในทุกแถว:
   - `actorId`, `actorRole`, `actorDepartment`
@@ -113,6 +116,7 @@ prisma/
 - ตาราง `AuditLog` ห้ามมี API สำหรับ `UPDATE` หรือ `DELETE` และตั้งนโยบาย Retention เก็บรักษาขั้นต่ำ **90 วัน** (แนะนำ 1–3 ปีสำหรับเอกสารราชการ) ตาม พ.ร.บ. คอมพิวเตอร์ฯ
 
 ### 4.3 การป้องกันการปลอมแปลงใบอนุญาต (e-Signature & QR Verification)
+
 - เมื่อผู้บริหารท้องถิ่นอนุมัติขั้นสุดท้าย ระบบจะสร้างเอกสาร PDF (เช่น **ใบ อ.1**) พร้อมคำนวณค่า **`SHA-256 Document Hash`** ของข้อมูลสำคัญและไฟล์ใบอนุญาต
 - ลงลายมือชื่อดิจิทัล (`Digital Signature`) กำกับ Hash ดังกล่าว และสร้างรหัสตรวจสอบ (`verificationToken` แบบ Cryptographically Random) ฝังเป็น **QR Code** ลงบนมุมเอกสาร PDF
 - ประชาชนหรือหน่วยงานภายนอกสามารถสแกน QR Code เพื่อเปิดหน้า `/verify/[token]` ซึ่งจะดึงสถานะใบอนุญาตจริง ชื่อผู้ได้รับอนุญาต ประเภทอาคาร วันออกใบอนุญาต/วันหมดอายุ และสถานะความสมบูรณ์ของลายมือชื่อดิจิทัลจากฐานข้อมูลหลักทันที
