@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, ShieldAlert, Users } from "lucide-react";
+import { Activity, GitBranchPlus, ShieldAlert, SlidersHorizontal, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { maskCitizenIdFromLast4 } from "@/lib/crypto";
 import { getCurrentSession } from "@/modules/auth/session";
@@ -11,37 +12,59 @@ export default async function AdminAndAuditPage() {
     redirect("/login?tab=staff");
   }
 
-  const [users, recentAuditLogs, totalUsers, totalServices, totalAuditLogs] = await Promise.all([
-    prisma.user.findMany({
-      orderBy: { createdAt: "asc" },
-      take: 20,
-      include: { department: true },
-    }),
-    prisma.auditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 25,
-      include: {
-        actor: {
-          select: { fullNameTh: true, email: true },
+  const [users, recentAuditLogs, totalUsers, totalApplications, totalAuditLogs] = await Promise.all(
+    [
+      prisma.user.findMany({
+        orderBy: { createdAt: "asc" },
+        take: 20,
+        include: { department: true },
+      }),
+      prisma.auditLog.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 25,
+        include: {
+          actor: {
+            select: { fullNameTh: true, email: true },
+          },
         },
-      },
-    }),
-    prisma.user.count(),
-    prisma.serviceDefinition.count(),
-    prisma.auditLog.count(),
-  ]);
+      }),
+      prisma.user.count(),
+      prisma.serviceApplication.count(),
+      prisma.auditLog.count(),
+    ],
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gov-navy">
-            ศูนย์ผู้บริหาร จัดการสิทธิ์ RBAC และตรวจสอบประวัติระบบ (Audit Logs)
+            ศูนย์ผู้บริหาร จัดการแพลตฟอร์ม และตรวจสอบประวัติระบบ (Audit Logs)
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            บันทึกเหตุการณ์ตาม พ.ร.บ. ว่าด้วยการกระทำความผิดเกี่ยวกับคอมพิวเตอร์ (เก็บรักษาไม่น้อยกว่า 90 วัน)
+            บริหารจัดการ Form Builder, Workflow Engine, สิทธิ์ RBAC และบันทึกเหตุการณ์ตาม พ.ร.บ. คอมพิวเตอร์ฯ
+            (&gt;= 90 วัน)
           </p>
         </div>
+
+        {session.role === "SYSTEM_ADMIN" && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/admin/form-builder"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gov-teal px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-teal-800"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              จัดการแบบฟอร์ม (Form Builder)
+            </Link>
+            <Link
+              href="/admin/workflows"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gov-navy px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-slate-800"
+            >
+              <GitBranchPlus className="h-4 w-4 text-gov-gold" />
+              ตั้งค่าเส้นทางอนุมัติ (Workflow)
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* KPI Metrics */}
@@ -52,9 +75,9 @@ export default async function AdminAndAuditPage() {
           <p className="mt-1 text-xs text-emerald-700">ประชาชนและเจ้าหน้าที่ตามโครงสร้าง อปท.</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500">บริการ e-Service ที่เปิดใช้งาน</p>
-          <p className="mt-2 text-3xl font-bold text-gov-teal">{totalServices}</p>
-          <p className="mt-1 text-xs text-slate-500">พร้อม Dynamic Form Builder &amp; Workflow</p>
+          <p className="text-xs font-semibold text-slate-500">คำขออนุญาตออนไลน์ที่ยื่นเข้ามา</p>
+          <p className="mt-2 text-3xl font-bold text-gov-teal">{totalApplications}</p>
+          <p className="mt-1 text-xs text-slate-500">ผ่านระบบ e-Submission &amp; Antivirus</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold text-slate-500">รายการบันทึก Audit Logs สะสม</p>

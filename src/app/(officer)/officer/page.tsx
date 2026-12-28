@@ -1,8 +1,19 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, CheckCircle2, ClipboardCheck, Clock, FileSignature, Lock } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  FileSignature,
+  Inbox,
+  Lock,
+} from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentSession } from "@/modules/auth/session";
 import { OFFICER_PORTAL_ROLES, ROLE_LABELS_TH, canOfficerActOnStep } from "@/modules/auth/rbac";
+import { APPLICATION_STATUS_LABELS_TH } from "@/modules/workflow/workflow.schemas";
 
 export default async function OfficerBackOfficePage() {
   const session = await getCurrentSession();
@@ -10,7 +21,7 @@ export default async function OfficerBackOfficePage() {
     redirect("/login?tab=staff");
   }
 
-  const [officer, workflow] = await Promise.all([
+  const [officer, workflow, incomingApplications] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.userId },
       include: { department: true },
@@ -21,14 +32,38 @@ export default async function OfficerBackOfficePage() {
         steps: { orderBy: { stepOrder: "asc" } },
       },
     }),
+    prisma.serviceApplication.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: {
+        service: { select: { nameTh: true } },
+        applicant: { select: { fullNameTh: true } },
+        buildingDetail: true,
+        workflow: {
+          include: { steps: { orderBy: { stepOrder: "asc" } } },
+        },
+      },
+    }),
   ]);
 
   if (!officer) {
     redirect("/login?tab=staff");
   }
 
+  const myPendingQueue = incomingApplications.filter((app) => {
+    if (
+      app.status !== "IN_REVIEW" &&
+      app.status !== "SUBMITTED" &&
+      app.status !== "PENDING_SIGNATURE"
+    ) {
+      return false;
+    }
+    const step = app.workflow.steps.find((s) => s.stepOrder === app.currentStepOrder);
+    return step ? canOfficerActOnStep(session, step) : false;
+  });
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       {/* Officer RBAC Identity Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -63,9 +98,66 @@ export default async function OfficerBackOfficePage() {
         </div>
       </div>
 
+      {/* Pending Tasks Inbox for this Officer */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2">
+            <Inbox className="h-5 w-5 text-gov-teal" />
+            <h2 className="text-lg font-bold text-gov-navy">
+              กล่องงานค้างในขั้นตอนของคุณ (Pending Tasks: {myPendingQueue.length})
+            </h2>
+          </div>
+          <span className="text-xs text-slate-500">
+            คำขอทั้งหมดในระบบ: {incomingApplications.length} รายการ
+          </span>
+        </div>
+
+        {myPendingQueue.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 py-8 text-center text-sm text-slate-500">
+            ยังไม่มีแฟ้มคำขอค้างในขั้นตอนความรับผิดชอบของตำแหน่งนี้
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {myPendingQueue.map((app) => (
+              <Link
+                key={app.id}
+                href={`/citizen/applications/${app.id}`}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-teal-200 bg-teal-50/30 p-4 transition hover:border-gov-teal hover:bg-teal-50/70"
+              >
+                <div>
+                  <p className="font-mono text-sm font-bold text-gov-navy">
+                    {app.applicationNumber}
+                  </p>
+                  <p className="text-xs font-semibold text-slate-700">
+                    ผู้ยื่นคำขอ: {app.applicant.fullNameTh} • {app.service.nameTh}
+                  </p>
+                  {app.buildingDetail && (
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      ขนาดอาคาร: {app.buildingDetail.floorsCount} ชั้น /{" "}
+                      {Number(app.buildingDetail.totalAreaSqm).toLocaleString("th-TH")} ตร.ม. •
+                      ค่าธรรมเนียม{" "}
+                      {Number(app.calculatedFeeBaht).toLocaleString("th-TH", {
+                        minimumFractionDigits: 2,
+                      })}{" "}
+                      บาท
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-gov-teal px-3 py-1 text-xs font-bold text-white">
+                    {APPLICATION_STATUS_LABELS_TH[app.status]}
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-gov-teal" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Live RBAC Workflow Authorization Matrix */}
       {workflow && (
-        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-lg font-bold text-gov-navy">{workflow.nameTh}</h2>
@@ -75,7 +167,7 @@ export default async function OfficerBackOfficePage() {
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
               <ClipboardCheck className="h-4 w-4" />
-              พร้อมรับแฟ้มคำขอใน Phase 2–3
+              Version {workflow.version}
             </span>
           </div>
 
@@ -129,8 +221,8 @@ export default async function OfficerBackOfficePage() {
 
           <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
             <Clock className="h-4 w-4 text-gov-gold" />
-            ทุกการอนุมัติหรือส่งกลับแก้ไขจะถูกบันทึกลงตาราง AuditLog แบบ Append-Only พร้อม IP Address
-            และเวลาประทับมาตรฐาน
+            ใน Phase 3 เจ้าหน้าที่จะมีเครื่องมือปักหมุดตรวจแบบแปลน PDF (Digital Markup)
+            และกดอนุมัติส่งต่อหรือส่งคืนแก้ไขจากหน้าจอนี้โดยตรง
           </div>
         </div>
       )}
