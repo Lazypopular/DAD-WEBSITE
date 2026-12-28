@@ -1,4 +1,5 @@
 # Modern Web Toolchain & Project Configuration
+
 ## ชุดเครื่องมือพัฒนาและการตั้งค่าโปรเจกต์มาตรฐาน
 
 เอกสารนี้อธิบายชุดเครื่องมือสำหรับพัฒนาแพลตฟอร์มบริการดิจิทัลภาครัฐและระบบขออนุญาตก่อสร้างออนไลน์ เพื่อให้ทีมพัฒนาทำงานบนมาตรฐานเดียวกัน ตั้งแต่การเขียนโค้ด การจำลองฐานข้อมูลและ Object Storage บนเครื่อง ไปจนถึงการทดสอบอัตโนมัติ
@@ -7,25 +8,26 @@
 
 ## 1. รายชื่อเครื่องมือหลัก (Core Tools)
 
-| เครื่องมือ | หน้าที่ | คำอธิบาย |
-|---|---|---|
-| **Node.js (22 LTS)** | JavaScript Runtime | รันไทม์หลักที่เสถียรและได้รับการอัปเดตแพตช์ความปลอดภัยระยะยาว |
-| **pnpm** | Package Manager | จัดการแพ็กเกจด้วยความเร็วสูง ประหยัดพื้นที่ดิสก์ และล็อกเวอร์ชันแม่นยำผ่าน `pnpm-lock.yaml` |
-| **Next.js (App Router)** | Full-Stack Web Framework | รองรับทั้ง Responsive Web UI, Server Components และ RESTful Open API (`/api/v1/*`) ในโครงสร้างเดียว |
-| **TypeScript (`strict`)** | Static Type System | ป้องกันข้อผิดพลาดของชนิดข้อมูลตั้งแต่ตอนเขียนโค้ด ทั้งฝั่ง Frontend, API และ Database |
-| **PostgreSQL 16 + Prisma** | Relational DB & ORM | ฐานข้อมูลเชิงสัมพันธ์มาตรฐานตามเกณฑ์ TOR พร้อมระบบ Schema Migration และป้องกัน SQL Injection |
-| **Zod** | Schema & Payload Validator | ตรวจสอบความถูกต้องของข้อมูลทุกจุดที่รับจาก Client และใช้ตรวจ JSON Schema ของ Form Builder |
-| **Tailwind CSS** | Responsive Styling | ออกแบบ UI รองรับทั้งคอมพิวเตอร์ แท็บเล็ต และสมาร์ตโฟนตามมาตรฐานเว็บไซต์ภาครัฐ |
-| **PDF-Lib / React-PDF + QRCode** | Document & License Engine | เปิดตรวจแบบแปลน PDF พร้อมปักหมุดแก้ไข และสร้างใบอนุญาต อ.1 พร้อมฝัง QR Code อัตโนมัติ |
-| **ESLint + Prettier** | Linter & Code Formatter | ตรวจจับโค้ดที่อาจเกิดช่องโหว่/ข้อผิดพลาด และจัดระเบียบหน้าตาโค้ดให้อัตโนมัติ |
-| **Vitest + Playwright** | Automated Testing | ทดสอบ Unit Test (สูตรคำนวณค่าธรรมเนียม/Workflow/RBAC) และ End-to-End Browser Test |
-| **Docker Compose** | Local Infrastructure | จำลอง PostgreSQL, MinIO (Private Document Storage) และ ClamAV (สแกนไวรัส) บนเครื่องนักพัฒนา |
+| เครื่องมือ                          | หน้าที่                       | คำอธิบาย                                                                                        |
+| -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Node.js (22 LTS)**             | JavaScript Runtime         | รันไทม์หลักที่เสถียรและได้รับการอัปเดตแพตช์ความปลอดภัยระยะยาว                                             |
+| **pnpm**                         | Package Manager            | จัดการแพ็กเกจด้วยความเร็วสูง ประหยัดพื้นที่ดิสก์ และล็อกเวอร์ชันแม่นยำผ่าน `pnpm-lock.yaml`                     |
+| **Next.js (App Router)**         | Full-Stack Web Framework   | รองรับทั้ง Responsive Web UI, Server Components และ RESTful Open API (`/api/v1/*`) ในโครงสร้างเดียว |
+| **TypeScript (`strict`)**        | Static Type System         | ป้องกันข้อผิดพลาดของชนิดข้อมูลตั้งแต่ตอนเขียนโค้ด ทั้งฝั่ง Frontend, API และ Database                          |
+| **PostgreSQL 16 + Prisma**       | Relational DB & ORM        | ฐานข้อมูลเชิงสัมพันธ์มาตรฐานตามเกณฑ์ TOR พร้อมระบบ Schema Migration และป้องกัน SQL Injection             |
+| **Zod**                          | Schema & Payload Validator | ตรวจสอบความถูกต้องของข้อมูลทุกจุดที่รับจาก Client และใช้ตรวจ JSON Schema ของ Form Builder                |
+| **Tailwind CSS**                 | Responsive Styling         | ออกแบบ UI รองรับทั้งคอมพิวเตอร์ แท็บเล็ต และสมาร์ตโฟนตามมาตรฐานเว็บไซต์ภาครัฐ                             |
+| **PDF-Lib / React-PDF + QRCode** | Document & License Engine  | เปิดตรวจแบบแปลน PDF พร้อมปักหมุดแก้ไข และสร้างใบอนุญาต อ.1 พร้อมฝัง QR Code อัตโนมัติ                      |
+| **ESLint + Prettier**            | Linter & Code Formatter    | ตรวจจับโค้ดที่อาจเกิดช่องโหว่/ข้อผิดพลาด และจัดระเบียบหน้าตาโค้ดให้อัตโนมัติ                                    |
+| **Vitest + Playwright**          | Automated Testing          | ทดสอบ Unit Test (สูตรคำนวณค่าธรรมเนียม/Workflow/RBAC) และ End-to-End Browser Test                 |
+| **Docker Compose**               | Local Infrastructure       | จำลอง PostgreSQL, MinIO (Private Document Storage) และ ClamAV (สแกนไวรัส) บนเครื่องนักพัฒนา         |
 
 ---
 
 ## 2. ตัวอย่างไฟล์ Configuration มาตรฐานในโปรเจกต์
 
 ### 2.1 `package.json` (Scripts มาตรฐานของโปรเจกต์)
+
 ```json
 {
   "name": "gov-eservice-building-permit",
@@ -56,6 +58,7 @@
 ```
 
 ### 2.2 `tsconfig.json` (บังคับโหมด Strict ป้องกันข้อผิดพลาดเชิงชนิดข้อมูล)
+
 ```json
 {
   "compilerOptions": {
@@ -85,6 +88,7 @@
 ```
 
 ### 2.3 `.prettierrc` (มาตรฐานการจัดหน้าโค้ด)
+
 ```json
 {
   "semi": true,
@@ -99,6 +103,7 @@
 ```
 
 ### 2.4 `docker-compose.yml` (ระบบฐานข้อมูลและ Storage สำหรับเครื่องพัฒนา)
+
 ```yaml
 services:
   postgres:
@@ -134,6 +139,7 @@ volumes:
 ```
 
 ### 2.5 `.env.example` (ต้นแบบตัวแปรสภาพแวดล้อม — ห้าม Commit ไฟล์ `.env` จริงขึ้น Git)
+
 ```dotenv
 # Application
 NODE_ENV="development"

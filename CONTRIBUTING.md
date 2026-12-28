@@ -1,4 +1,5 @@
 # Contributing Guidelines & Git Workflow
+
 ## คู่มือการทำงานร่วมกัน มาตรฐานโค้ด และการตรวจสอบก่อนรวมระบบ
 
 เอกสารนี้กำหนดระเบียบการจัดการเวอร์ชัน (Version Control) มาตรฐานการเขียนโค้ด และรายการตรวจสอบความมั่นคงปลอดภัยก่อนนำโค้ดเข้าสู่ระบบจริง เพื่อให้สอดคล้องกับข้อกำหนดการส่งมอบงานภาครัฐและการตรวจสอบความปลอดภัย (VA / Pentest)
@@ -9,17 +10,17 @@
 
 โปรเจกต์แยกสภาพแวดล้อมการพัฒนา การทดสอบ (UAT) และการใช้งานจริงอย่างเข้มงวด:
 
-* **`main` (Production Branch):**
+- **`main` (Production Branch):**
   - ตัวแทนของระบบที่ติดตั้งบนสภาพแวดล้อมจริงของหน่วยงาน (Production Environment)
   - **ห้าม Push โค้ดตรงเข้า `main` ทุกกรณี** (เปิด Branch Protection บังคับผ่าน CI และ Code Review)
   - รับโค้ดผ่าน Pull Request จาก `develop` ที่ผ่านการทดสอบ UAT แล้ว หรือ `hotfix/*` กรณีแก้ปัญหาระดับ Critical ตาม SLA เท่านั้น
-* **`develop` (Staging / UAT Branch):**
+- **`develop` (Staging / UAT Branch):**
   - ตัวแทนของเซิร์ฟเวอร์ทดสอบสำหรับตรวจรับงานร่วมกับเจ้าหน้าที่หน่วยงาน (User Acceptance Test)
   - ใช้รวมฟีเจอร์ใหม่ทั้งหมดเพื่อทดสอบการทำงานร่วมกันตั้งแต่ต้นจนจบ (End-to-End Flow)
-* **Feature Branches (`feat/<module-feature>`):**
+- **Feature Branches (`feat/<module-feature>`):**
   - แตกกิ่งจาก `develop` เพื่อพัฒนาแต่ละระบบย่อย
   - ตัวอย่าง: `feat/citizen-permit-wizard`, `feat/pdf-markup-viewer`, `feat/form-builder-schema`, `feat/qr-license-verify`
-* **Fix & Security Branches (`fix/<issue>` / `sec/<vulnerability>`):**
+- **Fix & Security Branches (`fix/<issue>` / `sec/<vulnerability>`):**
   - ใช้สำหรับแก้ไขบั๊กทั่วไปหรือปิดช่องโหว่ด้านความปลอดภัย
   - ตัวอย่าง: `fix/fee-calculation-rounding`, `sec/enforce-signed-url-expiry`
 
@@ -32,21 +33,24 @@
 `<type>(<scope>): <short description>`
 
 ### Types ที่อนุญาต:
-* `feat`: เพิ่มฟีเจอร์หรือความสามารถใหม่ในระบบ
-* `fix`: แก้ไขบั๊กหรือข้อผิดพลาดในการทำงาน
-* `sec`: ปรับปรุงมาตรการความปลอดภัย การเข้ารหัส PDPA หรือปิดช่องโหว่ Pentest
-* `refactor`: ปรับโครงสร้างโค้ดให้สะอาดขึ้นโดยไม่เปลี่ยนผลลัพธ์ทางธุรกิจ
-* `perf`: ปรับปรุงความเร็วของ Query, การโหลดไฟล์ PDF หรือขนาด Bundle
-* `style`: จัดหน้าตาโค้ด (Prettier / Whitespace)
-* `docs`: เพิ่มหรืออัปเดตเอกสารสถาปัตยกรรม คู่มือผู้ใช้ หรือ OpenAPI Spec
-* `db`: เพิ่มหรือปรับปรุง Prisma Schema และ Migration
-* `test`: เพิ่มหรือแก้ไข Unit Test / Integration Test / E2E Test
-* `chore`: อัปเดตแพ็กเกจ ตั้งค่า CI/CD หรือแก้ไขไฟล์ Config
+
+- `feat`: เพิ่มฟีเจอร์หรือความสามารถใหม่ในระบบ
+- `fix`: แก้ไขบั๊กหรือข้อผิดพลาดในการทำงาน
+- `sec`: ปรับปรุงมาตรการความปลอดภัย การเข้ารหัส PDPA หรือปิดช่องโหว่ Pentest
+- `refactor`: ปรับโครงสร้างโค้ดให้สะอาดขึ้นโดยไม่เปลี่ยนผลลัพธ์ทางธุรกิจ
+- `perf`: ปรับปรุงความเร็วของ Query, การโหลดไฟล์ PDF หรือขนาด Bundle
+- `style`: จัดหน้าตาโค้ด (Prettier / Whitespace)
+- `docs`: เพิ่มหรืออัปเดตเอกสารสถาปัตยกรรม คู่มือผู้ใช้ หรือ OpenAPI Spec
+- `db`: เพิ่มหรือปรับปรุง Prisma Schema และ Migration
+- `test`: เพิ่มหรือแก้ไข Unit Test / Integration Test / E2E Test
+- `chore`: อัปเดตแพ็กเกจ ตั้งค่า CI/CD หรือแก้ไขไฟล์ Config
 
 ### Scopes มาตรฐานของโปรเจกต์:
+
 `auth`, `rbac`, `form-builder`, `workflow`, `permit`, `documents`, `license`, `verify`, `notify`, `dashboard`, `audit`, `api`
 
 ### ตัวอย่าง Commit Message ที่ถูกต้อง:
+
 ```text
 feat(permit): implement ministerial building area and fee calculator
 feat(workflow): add multi-tier municipal approval routing and return flow

@@ -1,0 +1,86 @@
+name: Government e-Service Quality & Security Gate
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+env:
+  NODE_ENV: test
+  DATABASE_URL: "postgresql://gov_test:gov_test_pass@localhost:5432/gov_permit_test?schema=public"
+  AUTH_SECRET: "ci_test_only_32_byte_secret_key_0000000000"
+  PII_ENCRYPTION_KEY_HEX: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  PII_BLIND_INDEX_PEPPER: "ci_test_only_blind_index_pepper_0000000000"
+  THAID_PROVIDER_MODE: "mock"
+  NOTIFICATION_PROVIDER_MODE: "mock"
+  ANTIVIRUS_PROVIDER_MODE: "mock"
+  ESIGNATURE_PROVIDER_MODE: "mock"
+  STORAGE_PROVIDER_MODE: "local"
+
+jobs:
+  quality-and-security:
+    name: Format, Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gov_test
+          POSTGRES_PASSWORD: gov_test_pass
+          POSTGRES_DB: gov_permit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install Dependencies (Frozen Lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Check Code Formatting (Prettier)
+        run: pnpm format:check
+
+      - name: Validate Prisma Schema & Generate Client
+        run: |
+          npx prisma validate
+          pnpm db:generate
+
+      - name: Run ESLint & TypeScript Typecheck
+        run: |
+          pnpm lint
+          pnpm typecheck
+
+      - name: Security Audit (High & Critical Vulnerabilities)
+        run: pnpm audit --audit-level=high
+
+      - name: Apply Schema & Run Unit/Integration Tests
+        run: |
+          pnpm db:push
+          pnpm test
+
+      - name: Verify Next.js Production Build
+        run: pnpm build

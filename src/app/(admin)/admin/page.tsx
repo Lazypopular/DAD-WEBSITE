@@ -1,0 +1,174 @@
+import { redirect } from "next/navigation";
+import { Activity, ShieldAlert, Users } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { maskCitizenIdFromLast4 } from "@/lib/crypto";
+import { getCurrentSession } from "@/modules/auth/session";
+import { EXECUTIVE_DASHBOARD_ROLES, ROLE_LABELS_TH } from "@/modules/auth/rbac";
+
+export default async function AdminAndAuditPage() {
+  const session = await getCurrentSession();
+  if (!session || !EXECUTIVE_DASHBOARD_ROLES.includes(session.role)) {
+    redirect("/login?tab=staff");
+  }
+
+  const [users, recentAuditLogs, totalUsers, totalServices, totalAuditLogs] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: "asc" },
+      take: 20,
+      include: { department: true },
+    }),
+    prisma.auditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: {
+        actor: {
+          select: { fullNameTh: true, email: true },
+        },
+      },
+    }),
+    prisma.user.count(),
+    prisma.serviceDefinition.count(),
+    prisma.auditLog.count(),
+  ]);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gov-navy">
+            ศูนย์ผู้บริหาร จัดการสิทธิ์ RBAC และตรวจสอบประวัติระบบ (Audit Logs)
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            บันทึกเหตุการณ์ตาม พ.ร.บ. ว่าด้วยการกระทำความผิดเกี่ยวกับคอมพิวเตอร์ (เก็บรักษาไม่น้อยกว่า 90 วัน)
+          </p>
+        </div>
+      </div>
+
+      {/* KPI Metrics */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500">บัญชีผู้ใช้งานในระบบทั้งหมด</p>
+          <p className="mt-2 text-3xl font-bold text-gov-navy">{totalUsers}</p>
+          <p className="mt-1 text-xs text-emerald-700">ประชาชนและเจ้าหน้าที่ตามโครงสร้าง อปท.</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500">บริการ e-Service ที่เปิดใช้งาน</p>
+          <p className="mt-2 text-3xl font-bold text-gov-teal">{totalServices}</p>
+          <p className="mt-1 text-xs text-slate-500">พร้อม Dynamic Form Builder &amp; Workflow</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500">รายการบันทึก Audit Logs สะสม</p>
+          <p className="mt-2 text-3xl font-bold text-amber-600">{totalAuditLogs}</p>
+          <p className="mt-1 text-xs text-slate-500">Append-Only ห้ามแก้ไขหรือลบย้อนหลัง</p>
+        </div>
+      </div>
+
+      {/* RBAC Directory */}
+      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+          <Users className="h-5 w-5 text-gov-teal" />
+          <h2 className="text-base font-bold text-gov-navy">
+            ทะเบียนผู้ใช้งานและสิทธิ์การเข้าถึง (Role-Based Access Control)
+          </h2>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <thead className="bg-slate-50 font-semibold text-slate-600">
+              <tr>
+                <th className="px-3 py-2.5">ชื่อ-นามสกุล</th>
+                <th className="px-3 py-2.5">บทบาท (Role)</th>
+                <th className="px-3 py-2.5">กอง/สำนัก</th>
+                <th className="px-3 py-2.5">ข้อมูลยืนยันตัวตน (PDPA Masked)</th>
+                <th className="px-3 py-2.5">อำนาจลงนาม ใบ อ.1</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.map((u) => (
+                <tr key={u.id} className="hover:bg-slate-50/80">
+                  <td className="px-3 py-2.5 font-semibold text-gov-navy">
+                    {u.fullNameTh}
+                    {u.email && <span className="block font-normal text-slate-500">{u.email}</span>}
+                  </td>
+                  <td className="px-3 py-2.5">{ROLE_LABELS_TH[u.role]}</td>
+                  <td className="px-3 py-2.5">{u.department?.nameTh ?? "-"}</td>
+                  <td className="px-3 py-2.5 font-mono text-slate-600">
+                    {u.citizenIdLast4
+                      ? maskCitizenIdFromLast4(u.citizenIdLast4)
+                      : u.identityProvider}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {u.canSignPermit ? (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
+                        มีสิทธิ์ลงนาม
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">-</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Immutable Audit Logs Table */}
+      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 text-amber-600" />
+            <h2 className="text-base font-bold text-gov-navy">
+              ประวัติการใช้งานระบบล่าสุด (Audit Logs &amp; Traffic Logs)
+            </h2>
+          </div>
+          <Activity className="h-4 w-4 text-emerald-600" />
+        </div>
+
+        {recentAuditLogs.length === 0 ? (
+          <p className="py-8 text-center text-xs text-slate-500">ยังไม่มีรายการบันทึก Audit Log</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+              <thead className="bg-slate-50 font-semibold text-slate-600">
+                <tr>
+                  <th className="px-3 py-2.5">วัน-เวลา</th>
+                  <th className="px-3 py-2.5">ผู้ดำเนินการ</th>
+                  <th className="px-3 py-2.5">การกระทำ (Action)</th>
+                  <th className="px-3 py-2.5">IP Address</th>
+                  <th className="px-3 py-2.5">รายละเอียดเพิ่มเติม (Sanitized)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentAuditLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50/80">
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono text-slate-600">
+                      {log.createdAt.toLocaleString("th-TH")}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span className="font-semibold text-slate-800">
+                        {log.actor?.fullNameTh ?? "ผู้ใช้งานภายนอก/ยังไม่ยืนยัน"}
+                      </span>
+                      {log.actorRole && (
+                        <span className="block text-[11px] text-slate-500">{log.actorRole}</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span className="rounded bg-gov-navy/10 px-2 py-0.5 font-mono font-semibold text-gov-navy">
+                        {log.action}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 font-mono text-slate-600">{log.ipAddress}</td>
+                    <td className="max-w-xs truncate px-3 py-2.5 font-mono text-[11px] text-slate-500">
+                      {log.metadataJson ? JSON.stringify(log.metadataJson) : "-"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
