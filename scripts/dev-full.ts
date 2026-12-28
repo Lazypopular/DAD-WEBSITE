@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -7,6 +7,17 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 const DATA_DIR = path.resolve(process.cwd(), ".data", "postgres");
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.LOCAL_PG_PORT ?? 5432);
+
+function runChildAsync(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: "inherit", env });
+    child.on("error", reject);
+    child.on("exit", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`Command exited with code ${code}`));
+    });
+  });
+}
 
 async function openResilientPglite(): Promise<{ db: PGlite; wasRecreated: boolean }> {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -45,14 +56,8 @@ async function main(): Promise<void> {
     console.log("[Dev] Applying Prisma schema and municipal seed data...");
     const prismaCli = path.resolve(process.cwd(), "node_modules", "prisma", "build", "index.js");
     const tsxCli = path.resolve(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
-    execFileSync(process.execPath, [prismaCli, "db", "push", "--skip-generate"], {
-      stdio: "inherit",
-      env: devEnv,
-    });
-    execFileSync(process.execPath, [tsxCli, "prisma/seed.ts"], {
-      stdio: "inherit",
-      env: devEnv,
-    });
+    await runChildAsync(process.execPath, [prismaCli, "db", "push", "--skip-generate"], devEnv);
+    await runChildAsync(process.execPath, [tsxCli, "prisma/seed.ts"], devEnv);
   }
 
   console.log("[Dev] PostgreSQL ready. Launching Next.js dev server on http://localhost:3000 ...");
