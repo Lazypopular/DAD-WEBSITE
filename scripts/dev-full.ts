@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -8,15 +8,32 @@ const DATA_DIR = path.resolve(process.cwd(), ".data", "postgres");
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.LOCAL_PG_PORT ?? 5432);
 
-async function main(): Promise<void> {
+async function openResilientPglite(): Promise<{ db: PGlite; wasRecreated: boolean }> {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+  const stalePid = path.join(DATA_DIR, "postmaster.pid");
+  if (fs.existsSync(stalePid)) {
+    fs.rmSync(stalePid, { force: true });
+  }
+
+  const isBrandNew = !fs.existsSync(path.join(DATA_DIR, "PG_VERSION"));
+  try {
+    const db = await PGlite.create({ dataDir: DATA_DIR });
+    return { db, wasRecreated: isBrandNew };
+  } catch {
+    console.warn("[Dev] Recovering interrupted local PGlite directory and re-seeding...");
+    fs.rmSync(DATA_DIR, { recursive: true, force: true });
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const db = await PGlite.create({ dataDir: DATA_DIR });
+    return { db, wasRecreated: true };
+  }
+}
+
+async function main(): Promise<void> {
   console.log(`[Dev] Starting embedded PostgreSQL on ${HOST}:${PORT} ...`);
-  const db = await PGlite.create({ dataDir: DATA_DIR });
+  const { db, wasRecreated } = await openResilientPglite();
   const pgServer = new PGLiteSocketServer({ db, host: HOST, port: PORT });
   await pgServer.start();
-  console.log("[Dev] PostgreSQL ready. Launching Next.js dev server on http://localhost:3000 ...");
 
-  const nextBin = path.resolve(process.cwd(), "node_modules", "next", "dist", "bin", "next");
   const devEnv = { ...process.env };
   if (devEnv.DATABASE_URL && !devEnv.DATABASE_URL.includes("connection_limit=")) {
     devEnv.DATABASE_URL += devEnv.DATABASE_URL.includes("?")
@@ -24,6 +41,22 @@ async function main(): Promise<void> {
       : "?connection_limit=1&pool_timeout=30";
   }
 
+  if (wasRecreated) {
+    console.log("[Dev] Applying Prisma schema and municipal seed data...");
+    const prismaCli = path.resolve(process.cwd(), "node_modules", "prisma", "build", "index.js");
+    const tsxCli = path.resolve(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
+    execFileSync(process.execPath, [prismaCli, "db", "push", "--skip-generate"], {
+      stdio: "inherit",
+      env: devEnv,
+    });
+    execFileSync(process.execPath, [tsxCli, "prisma/seed.ts"], {
+      stdio: "inherit",
+      env: devEnv,
+    });
+  }
+
+  console.log("[Dev] PostgreSQL ready. Launching Next.js dev server on http://localhost:3000 ...");
+  const nextBin = path.resolve(process.cwd(), "node_modules", "next", "dist", "bin", "next");
   const nextProc = spawn(process.execPath, [nextBin, "dev"], {
     stdio: "inherit",
     env: devEnv,
