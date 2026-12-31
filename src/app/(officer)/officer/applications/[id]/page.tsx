@@ -16,6 +16,7 @@ import {
 import { computeStepSlaStatus } from "@/modules/workflow/workflow-engine";
 import { BlueprintMarkupWorkspace } from "@/components/officer/BlueprintMarkupWorkspace";
 import { OfficerDecisionPanel } from "@/components/officer/OfficerDecisionPanel";
+import { IssuedPermitCard } from "@/components/license/IssuedPermitCard";
 
 export default async function OfficerApplicationReviewPage({
   params,
@@ -70,6 +71,7 @@ export default async function OfficerApplicationReviewPage({
           actor: { select: { fullNameTh: true, role: true, positionTitle: true } },
         },
       },
+      issuedPermit: true,
     },
   });
 
@@ -191,6 +193,26 @@ export default async function OfficerApplicationReviewPage({
           })}
         </div>
       </div>
+
+      {/* Issued Digital Permit A.1 (PDF + QR Verification or Retroactive Issuance) */}
+      <IssuedPermitCard
+        applicationId={app.id}
+        applicationStatus={app.status}
+        canGeneratePermit={session.canSignPermit || session.role === "SYSTEM_ADMIN"}
+        permit={
+          app.issuedPermit
+            ? {
+                id: app.issuedPermit.id,
+                permitNumber: app.issuedPermit.permitNumber,
+                documentSha256: app.issuedPermit.documentSha256,
+                signerCertificateThumbprint: app.issuedPermit.signerCertificateThumbprint,
+                verificationToken: app.issuedPermit.verificationToken,
+                issuedAtIso: app.issuedPermit.issuedAt.toISOString(),
+                expiresAtIso: app.issuedPermit.expiresAt.toISOString(),
+              }
+            : null
+        }
+      />
 
       {/* Officer Workflow Decision Panel */}
       {currentStep && (

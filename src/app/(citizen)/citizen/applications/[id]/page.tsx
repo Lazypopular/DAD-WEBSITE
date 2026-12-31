@@ -24,6 +24,7 @@ import {
   LAND_DEED_TYPE_LABELS_TH,
 } from "@/modules/workflow/workflow.schemas";
 import { RevisionResubmitBox } from "@/components/citizen/RevisionResubmitBox";
+import { IssuedPermitCard } from "@/components/license/IssuedPermitCard";
 
 export default async function ApplicationTrackingDetailPage({
   params,
@@ -130,6 +131,26 @@ export default async function ApplicationTrackingDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Issued Digital Permit A.1 (PDF + QR Verification) */}
+      <IssuedPermitCard
+        applicationId={app.id}
+        applicationStatus={app.status}
+        canGeneratePermit={session.canSignPermit || session.role === "SYSTEM_ADMIN"}
+        permit={
+          app.issuedPermit
+            ? {
+                id: app.issuedPermit.id,
+                permitNumber: app.issuedPermit.permitNumber,
+                documentSha256: app.issuedPermit.documentSha256,
+                signerCertificateThumbprint: app.issuedPermit.signerCertificateThumbprint,
+                verificationToken: app.issuedPermit.verificationToken,
+                issuedAtIso: app.issuedPermit.issuedAt.toISOString(),
+                expiresAtIso: app.issuedPermit.expiresAt.toISOString(),
+              }
+            : null
+        }
+      />
 
       {/* Revision Resubmit Box if sent back */}
       {isOwner && app.status === "REVISION_REQUIRED" && (

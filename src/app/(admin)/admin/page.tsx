@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, GitBranchPlus, ShieldAlert, SlidersHorizontal, Users } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  GitBranchPlus,
+  ShieldAlert,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import { prisma } from "@/lib/db";
 import { maskCitizenIdFromLast4 } from "@/lib/crypto";
 import { getCurrentSession } from "@/modules/auth/session";
@@ -55,24 +62,36 @@ export default async function AdminAndAuditPage() {
           </p>
         </div>
 
-        {session.role === "SYSTEM_ADMIN" && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/admin/form-builder"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gov-teal px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-teal-800"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              จัดการแบบฟอร์ม (Form Builder)
-            </Link>
-            <Link
-              href="/admin/workflows"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gov-navy px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-slate-800"
-            >
-              <GitBranchPlus className="h-4 w-4 text-gov-gold" />
-              ตั้งค่าเส้นทางอนุมัติ (Workflow)
-            </Link>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/war-room"
+            prefetch={false}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gov-gold px-4 py-2.5 text-xs font-extrabold text-gov-navy shadow-sm hover:bg-amber-400"
+          >
+            <BarChart3 className="h-4 w-4" />
+            แดชบอร์ดผู้บริหาร (War Room)
+          </Link>
+          {session.role === "SYSTEM_ADMIN" && (
+            <>
+              <Link
+                href="/admin/form-builder"
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gov-teal px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-teal-800"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                จัดการแบบฟอร์ม (Form Builder)
+              </Link>
+              <Link
+                href="/admin/workflows"
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gov-navy px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-slate-800"
+              >
+                <GitBranchPlus className="h-4 w-4 text-gov-gold" />
+                ตั้งค่าเส้นทางอนุมัติ (Workflow)
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       {/* KPI Metrics */}

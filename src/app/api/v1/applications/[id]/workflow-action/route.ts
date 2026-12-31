@@ -6,6 +6,7 @@ import { OFFICER_PORTAL_ROLES, ROLE_LABELS_TH } from "@/modules/auth/rbac";
 import { resolveOfficerWorkflowTransition } from "@/modules/workflow/workflow-engine";
 import { officerWorkflowActionSchema } from "@/modules/workflow/workflow-action.schemas";
 import { dispatchMultiChannelNotification } from "@/adapters/messaging/notification.adapter";
+import { issueSignedPermitForApplication } from "@/modules/license/permit-pdf.service";
 import { recordAuditLog } from "@/modules/audit/audit.service";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -139,7 +140,45 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     );
   });
 
-  // 1. Multi-Channel Notification to Citizen Applicant
+  // 1. Automatically generate & digitally sign Official Permit A.1 PDF on final approval
+  let issuedPermitInfo: {
+    id: string;
+    permitNumber: string;
+    verificationToken: string;
+  } | null = null;
+
+  if (transition.isFinalApproval) {
+    const issued = await issueSignedPermitForApplication({
+      applicationId: application.id,
+      signerUserId: session.userId,
+      signerNameTh: session.fullNameTh,
+      signerPositionTh: session.positionTitle ?? ROLE_LABELS_TH[session.role],
+    });
+    issuedPermitInfo = {
+      id: issued.id,
+      permitNumber: issued.permitNumber,
+      verificationToken: issued.verificationToken,
+    };
+
+    await recordAuditLog({
+      actorId: session.userId,
+      actorRole: session.role,
+      actorDepartment: session.departmentCode,
+      action: "PERMIT_A1_ISSUED_AND_SIGNED",
+      resourceType: "IssuedPermit",
+      resourceId: issued.id,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      requestId: ctx.requestId,
+      metadata: {
+        permitNumber: issued.permitNumber,
+        applicationNumber: application.applicationNumber,
+        documentSha256: issued.documentSha256,
+      },
+    });
+  }
+
+  // 2. Multi-Channel Notification to Citizen Applicant
   const citizenTarget =
     application.applicant.phoneMasked ??
     application.applicant.email ??
@@ -181,8 +220,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         NotificationChannel.EMAIL,
         NotificationChannel.LINE_OA,
       ],
-      title: `อนุมัติคำขอเลขที่ ${application.applicationNumber} เรียบร้อยแล้ว`,
-      body: `ผู้มีอำนาจลงนามได้อนุมัติคำขออนุญาตของท่านเรียบร้อยแล้ว ("${finalComment}")`,
+      title: `ออกใบอนุญาตดิจิทัล ${issuedPermitInfo?.permitNumber ?? ""} (คำขอ ${application.applicationNumber})`,
+      body: `ผู้มีอำนาจลงนามได้อนุมัติและลงลายมือชื่อดิจิทัลออกใบอนุญาต อ.1 เรียบร้อยแล้ว สามารถดาวน์โหลดไฟล์ PDF พร้อม QR Code ได้ทันที`,
     });
   } else if (transition.nextStep) {
     await dispatchMultiChannelNotification({
@@ -229,6 +268,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       nextStatus: transition.nextStatus,
       nextStepOrder: transition.nextStepOrder,
       isFinalApproval: transition.isFinalApproval,
+      issuedPermit: issuedPermitInfo,
     },
     ctx.requestId,
   );

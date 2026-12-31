@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Bell, Building2, LogOut, ShieldCheck, UserCheck, Users } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  Building2,
+  LogOut,
+  QrCode,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentSession, getDefaultPortalPath } from "@/modules/auth/session";
 import {
@@ -50,6 +59,15 @@ export async function TopNav() {
             หน้าหลัก
           </Link>
 
+          <Link
+            href="/verify"
+            prefetch={false}
+            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-white/10 hover:text-emerald-200 sm:text-sm"
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            ตรวจใบอนุญาต (QR)
+          </Link>
+
           {verifiedUser ? (
             <>
               <Link
@@ -71,13 +89,23 @@ export async function TopNav() {
               )}
 
               {EXECUTIVE_DASHBOARD_ROLES.includes(verifiedUser.role) && (
-                <Link
-                  href="/admin"
-                  prefetch={false}
-                  className="rounded-md px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-white/10 sm:text-sm"
-                >
-                  ผู้บริหาร &amp; Audit Log
-                </Link>
+                <>
+                  <Link
+                    href="/admin/war-room"
+                    prefetch={false}
+                    className="inline-flex items-center gap-1 rounded-md bg-amber-400/15 px-2.5 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-400/25 sm:text-sm"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    War Room
+                  </Link>
+                  <Link
+                    href="/admin"
+                    prefetch={false}
+                    className="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 sm:text-sm"
+                  >
+                    Admin &amp; Audit
+                  </Link>
+                </>
               )}
 
               <Link
