@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, LogOut, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { Bell, Building2, LogOut, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentSession, getDefaultPortalPath } from "@/modules/auth/session";
 import {
@@ -16,6 +16,12 @@ export async function TopNav() {
         select: { id: true, fullNameTh: true, role: true },
       })
     : null;
+
+  const unreadCount = verifiedUser
+    ? await prisma.notificationLog.count({
+        where: { recipientUserId: verifiedUser.id, isRead: false },
+      })
+    : 0;
 
   const orgName = process.env.NEXT_PUBLIC_ORG_NAME ?? "เทศบาลนครตัวอย่าง (แพลตฟอร์มบริการดิจิทัล อปท.)";
 
@@ -75,6 +81,21 @@ export async function TopNav() {
               )}
 
               <Link
+                href="/notifications"
+                prefetch={false}
+                title="ศูนย์การแจ้งเตือน"
+                className="relative inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-white/15"
+              >
+                <Bell className="h-3.5 w-3.5 text-gov-gold" />
+                <span className="hidden sm:inline">แจ้งเตือน</span>
+                {unreadCount > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </Link>
+
+              <Link
                 href={verifiedUser.role === "CITIZEN" ? "/login?tab=staff" : "/login?switch=1"}
                 prefetch={false}
                 className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10"
@@ -83,7 +104,7 @@ export async function TopNav() {
                 สลับบัญชี
               </Link>
 
-              <div className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs lg:flex">
+              <div className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs xl:flex">
                 <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="font-semibold text-white">{verifiedUser.fullNameTh}</span>
                 <span className="text-slate-300">({ROLE_LABELS_TH[verifiedUser.role]})</span>

@@ -292,20 +292,36 @@ export default async function ApplicationTrackingDetailPage({
 
                   {doc.markups.length > 0 && (
                     <div className="mt-3 space-y-1.5 border-t border-amber-200 pt-2.5">
-                      {doc.markups.map((m) => (
+                      {doc.markups.map((m, pinIdx) => (
                         <div
                           key={m.id}
-                          className="flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-amber-950"
+                          className={`flex items-start justify-between gap-2 rounded-lg p-2.5 ${
+                            m.isResolved
+                              ? "bg-emerald-50 text-emerald-950"
+                              : "bg-amber-50 text-amber-950"
+                          }`}
                         >
-                          <MessageSquareWarning className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
-                          <div>
-                            <p className="font-semibold">
-                              จุดแก้ไขหน้าที่ {m.pageNumber}: {m.comment}
-                            </p>
-                            <p className="text-[10px] text-amber-800">
-                              โดย {m.author.fullNameTh} ({m.author.positionTitle ?? "เจ้าหน้าที่"})
-                            </p>
+                          <div className="flex items-start gap-2">
+                            <MessageSquareWarning className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                            <div>
+                              <p className="font-semibold">
+                                หมุด #{pinIdx + 1} (หน้า {m.pageNumber} • พิกัด {Number(m.posXPercent)}
+                                %, {Number(m.posYPercent)}%): {m.comment}
+                              </p>
+                              <p className="text-[10px] opacity-80">
+                                โดย {m.author.fullNameTh} ({m.author.positionTitle ?? "เจ้าหน้าที่"})
+                              </p>
+                            </div>
                           </div>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              m.isResolved
+                                ? "bg-emerald-200 text-emerald-900"
+                                : "bg-rose-200 text-rose-900"
+                            }`}
+                          >
+                            {m.isResolved ? "แก้ไขผ่านแล้ว" : "รอแก้ไข"}
+                          </span>
                         </div>
                       ))}
                     </div>
