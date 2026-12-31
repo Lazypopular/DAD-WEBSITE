@@ -327,29 +327,66 @@ export function BlueprintMarkupWorkspace({
           </div>
 
           <div className="relative h-[440px] w-full overflow-hidden rounded-xl border-2 border-slate-300 bg-slate-900 shadow-inner">
-            {/* Underlying Document Viewer */}
+            {/* Underlying Document Viewer:
+                When Pin Mode is active on PDF/CAD, render a cross-browser/webview-safe Engineering Blueprint Grid
+                (avoids native browser chrome-extension:// PDF plugin intercepting mouse clicks). */}
             {isImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={downloadUrl}
                 alt={selectedDoc.originalFileName}
-                className="h-full w-full object-contain"
+                className="pointer-events-none h-full w-full select-none object-contain"
               />
-            ) : isPdf ? (
+            ) : isPdf && !isPinMode ? (
               <iframe
                 src={`${downloadUrl}#toolbar=0&navpanes=0`}
                 title={selectedDoc.originalFileName}
                 className="h-full w-full bg-white"
               />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center bg-[radial-gradient(#1e3a5f_1px,transparent_1px)] p-6 text-center text-slate-200 [background-size:20px_20px]">
-                <FileCode2 className="h-12 w-12 text-amber-300" />
-                <p className="mt-3 text-sm font-bold">
-                  ไฟล์ต้นฉบับวิศวกรรม CAD ({selectedDoc.originalFileName})
-                </p>
-                <p className="mt-1 max-w-sm text-xs text-slate-400">
-                  สามารถคลิกปักหมุดบันทึกข้อสั่งการลงบนกริดอ้างอิงนี้ หรือกดดาวน์โหลดเพื่อเปิดตรวจในโปรแกรม AutoCAD
-                </p>
+              <div className="pointer-events-none relative flex h-full w-full select-none flex-col justify-between bg-[#0b2239] bg-[linear-gradient(to_right,#183b5e_1px,transparent_1px),linear-gradient(to_bottom,#183b5e_1px,transparent_1px)] bg-[size:28px_28px] p-5 text-slate-200">
+                <div className="flex items-center justify-between text-[11px] text-sky-200/80">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <FileCode2 className="h-4 w-4 text-amber-300" />
+                    กระดานอ้างอิงพิกัดแบบแปลน: {selectedDoc.originalFileName}
+                  </span>
+                  <span className="rounded bg-sky-950/80 px-2 py-0.5 font-mono text-[10px]">
+                    Scale Grid 0%–100% (คลิกตำแหน่งใดก็ได้เพื่อปักหมุด)
+                  </span>
+                </div>
+
+                <div className="mx-auto my-auto flex h-64 w-4/5 flex-col justify-between rounded-lg border-2 border-dashed border-sky-400/40 p-4">
+                  <div className="flex justify-between font-mono text-[10px] text-sky-300/70">
+                    <span>NW Setback (ระยะร่นแนวเขตที่ดิน)</span>
+                    <span>NE Elevation / North ↑</span>
+                  </div>
+                  <div className="mx-auto grid h-40 w-4/5 grid-cols-2 grid-rows-2 border-2 border-sky-300/70 bg-sky-900/20 text-[11px] font-semibold text-sky-100/80">
+                    <div className="flex items-center justify-center border-b border-r border-sky-300/50">
+                      โซนโครงสร้าง A1 (ผังพื้น/ฐานราก)
+                    </div>
+                    <div className="flex items-center justify-center border-b border-sky-300/50">
+                      โซนโครงสร้าง A2 (บันได/ทางหนีไฟ)
+                    </div>
+                    <div className="flex items-center justify-center border-r border-sky-300/50">
+                      โซนสถาปัตย์ B1 (รูปด้าน/ระยะร่น)
+                    </div>
+                    <div className="flex items-center justify-center">
+                      โซนระบบสุขาภิบาล B2 (ระบายน้ำ)
+                    </div>
+                  </div>
+                  <div className="flex justify-between font-mono text-[10px] text-sky-300/70">
+                    <span>SW Frontage Road (แนวถนนสาธารณะ)</span>
+                    <span>Title Block / วิศวกรผู้รับรอง</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[10px] text-sky-300/70">
+                  <span>แกน X: 0% (ซ้าย) → 100% (ขวา)</span>
+                  <span>
+                    กดปุ่ม &ldquo;โหมดเลื่อนดูไฟล์ PDF&rdquo; หรือ &ldquo;เปิดไฟล์ต้นฉบับเต็มจอ&rdquo;
+                    ด้านบนเพื่อดูเอกสาร PDF จริง
+                  </span>
+                </div>
               </div>
             )}
 

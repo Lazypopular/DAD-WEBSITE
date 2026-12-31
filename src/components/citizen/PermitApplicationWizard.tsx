@@ -168,17 +168,19 @@ export function PermitApplicationWizard({
   }
 
   async function handleDevSamplePdfUpload() {
-    const samplePdfContent = `%PDF-1.7
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >> endobj
-% Sample Architectural Blueprint for ${applicantNameTh} (${totalAreaSqm} sqm)
-%%EOF`;
-    const blob = new Blob([samplePdfContent], { type: "application/pdf" });
-    const sampleFile = new File([blob], `แบบแปลนก่อสร้าง_${Date.now()}.pdf`, {
-      type: "application/pdf",
-    });
-    await uploadFileObject(sampleFile, "BLUEPRINT_PDF");
+    setErrorMessage(null);
+    setIsUploading(true);
+    try {
+      const sampleRes = await fetch("/api/v1/documents/sample-blueprint");
+      const blob = await sampleRes.blob();
+      const sampleFile = new File([blob], `แบบแปลนผังพื้นชั้น1_${Date.now()}.pdf`, {
+        type: "application/pdf",
+      });
+      await uploadFileObject(sampleFile, "BLUEPRINT_PDF");
+    } catch {
+      setErrorMessage("ไม่สามารถสร้างไฟล์แบบแปลนตัวอย่างได้");
+      setIsUploading(false);
+    }
   }
 
   function handleDevFillLocation() {
