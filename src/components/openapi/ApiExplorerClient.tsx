@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Code2, ExternalLink, Play, Shield } from "lucide-react";
+import { Check, Code2, Copy, ExternalLink, Loader2, Play, Shield, X } from "lucide-react";
 import type { OpenApiEndpointSummary } from "@/modules/openapi/openapi-spec";
 
 interface ApiExplorerClientProps {
   endpoints: OpenApiEndpointSummary[];
+}
+
+interface EndpointTestResult {
+  status: number;
+  ok: boolean;
+  durationMs: number;
+  formattedBody: string;
 }
 
 const METHOD_COLORS: Record<OpenApiEndpointSummary["method"], string> = {
@@ -18,27 +25,84 @@ const METHOD_COLORS: Record<OpenApiEndpointSummary["method"], string> = {
 
 export function ApiExplorerClient({ endpoints }: ApiExplorerClientProps) {
   const [selectedTag, setSelectedTag] = useState<string>("ALL");
-  const [liveResponsePath, setLiveResponsePath] = useState<string | null>(null);
-  const [liveResponseJson, setLiveResponseJson] = useState<string>("");
-  const [isCalling, setIsCalling] = useState(false);
+  const [callingKey, setCallingKey] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [resultsByKey, setResultsByKey] = useState<Record<string, EndpointTestResult>>({});
 
   const tags = Array.from(new Set(endpoints.map((e) => e.tag)));
   const visibleEndpoints =
     selectedTag === "ALL" ? endpoints : endpoints.filter((e) => e.tag === selectedTag);
 
-  async function handleTryEndpoint(path: string) {
-    setIsCalling(true);
-    setLiveResponsePath(path);
-    setLiveResponseJson("กำลังเรียกใช้งาน API ...");
+  async function handleTryEndpoint(ep: OpenApiEndpointSummary) {
+    const key = `${ep.method}:${ep.path}`;
+    setCallingKey(key);
+    const startedAt = performance.now();
+
     try {
-      const res = await fetch(path);
-      const data = (await res.json()) as unknown;
-      setLiveResponseJson(`HTTP ${res.status}\n` + JSON.stringify(data, null, 2));
-    } catch {
-      setLiveResponseJson("เกิดข้อผิดพลาดในการเรียก API");
+      const res = await fetch(ep.path, {
+        method: ep.method,
+        credentials: "same-origin",
+        headers: ep.sampleBody
+          ? { "Content-Type": "application/json", Accept: "application/json" }
+          : { Accept: "application/json" },
+        ...(ep.sampleBody ? { body: JSON.stringify(ep.sampleBody) } : {}),
+      });
+
+      const durationMs = Math.round(performance.now() - startedAt);
+      const rawText = await res.text();
+      let formattedBody = rawText;
+      try {
+        formattedBody = JSON.stringify(JSON.parse(rawText), null, 2);
+      } catch {
+        // Keep raw text if non-JSON
+      }
+
+      setResultsByKey((prev) => ({
+        ...prev,
+        [key]: {
+          status: res.status,
+          ok: res.ok,
+          durationMs,
+          formattedBody,
+        },
+      }));
+    } catch (err) {
+      const durationMs = Math.round(performance.now() - startedAt);
+      setResultsByKey((prev) => ({
+        ...prev,
+        [key]: {
+          status: 0,
+          ok: false,
+          durationMs,
+          formattedBody:
+            err instanceof Error
+              ? `เกิดข้อผิดพลาดในการเชื่อมต่อ: ${err.message}`
+              : "เกิดข้อผิดพลาดในการเรียก API",
+        },
+      }));
     } finally {
-      setIsCalling(false);
+      setCallingKey(null);
     }
+  }
+
+  async function handleCopyJson(key: string, content: string) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 1800);
+    } catch {
+      // Ignore clipboard permission denial
+    }
+  }
+
+  function closeResult(key: string) {
+    setResultsByKey((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   }
 
   return (
@@ -85,69 +149,131 @@ export function ApiExplorerClient({ endpoints }: ApiExplorerClientProps) {
         </a>
       </div>
 
-      {/* Live Response Inspector */}
-      {liveResponsePath && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 text-xs text-emerald-300 shadow-lg">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="font-mono font-bold text-amber-300">
-              Live Response: GET {liveResponsePath}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLiveResponsePath(null)}
-              className="text-slate-400 hover:text-white"
-            >
-              ปิดหน้าต่างผลลัพธ์ ✕
-            </button>
-          </div>
-          <pre className="mt-3 max-h-72 overflow-auto font-mono text-[11px] leading-relaxed">
-            {liveResponseJson}
-          </pre>
-        </div>
-      )}
-
-      {/* Endpoints Catalog */}
+      {/* Endpoints Catalog with Inline Live Response Drawer */}
       <div className="space-y-3">
-        {visibleEndpoints.map((ep) => (
-          <div
-            key={`${ep.method}:${ep.path}`}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span
-                  className={`inline-block w-16 rounded-lg border py-1 text-center font-mono text-xs font-extrabold ${METHOD_COLORS[ep.method]}`}
-                >
-                  {ep.method}
-                </span>
-                <code className="font-mono text-sm font-bold text-gov-navy">{ep.path}</code>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                  {ep.tag}
-                </span>
+        {visibleEndpoints.map((ep) => {
+          const key = `${ep.method}:${ep.path}`;
+          const isThisCalling = callingKey === key;
+          const result = resultsByKey[key];
+
+          return (
+            <div
+              key={key}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span
+                      className={`inline-block w-16 rounded-lg border py-1 text-center font-mono text-xs font-extrabold ${METHOD_COLORS[ep.method]}`}
+                    >
+                      {ep.method}
+                    </span>
+                    <code className="font-mono text-sm font-bold text-gov-navy">{ep.path}</code>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                      {ep.tag}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">{ep.summaryTh}</p>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                    <Shield className="h-3 w-3 text-gov-teal" />
+                    {ep.authRequired}
+                  </span>
+
+                  {ep.tryableInBrowser && (
+                    <button
+                      type="button"
+                      disabled={isThisCalling}
+                      onClick={() => void handleTryEndpoint(ep)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gov-teal px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 active:scale-95 disabled:opacity-60"
+                    >
+                      {isThisCalling ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          กำลังยิง API...
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          {result ? "ยิงซ้ำอีกครั้ง" : "ทดสอบยิง API"}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
-              <p className="text-xs text-slate-600">{ep.summaryTh}</p>
-            </div>
 
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                <Shield className="h-3 w-3 text-gov-teal" />
-                {ep.authRequired}
-              </span>
+              {/* Inline Expanded Result Console right below the clicked endpoint */}
+              {result && (
+                <div className="border-t border-slate-800 bg-slate-950 p-4 text-xs text-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-extrabold ${
+                          result.ok
+                            ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40"
+                            : "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40"
+                        }`}
+                      >
+                        HTTP {result.status}
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        {ep.method} {ep.path} • ตอบกลับใน {result.durationMs} ms
+                      </span>
+                    </div>
 
-              {ep.tryableInBrowser && (
-                <button
-                  type="button"
-                  disabled={isCalling}
-                  onClick={() => void handleTryEndpoint(ep.path)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-gov-teal px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
-                >
-                  <Play className="h-3 w-3" />
-                  ทดสอบยิง API
-                </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyJson(key, result.formattedBody)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-800"
+                      >
+                        {copiedKey === key ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-400" />
+                            คัดลอกแล้ว
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            คัดลอก JSON
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => closeResult(key)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-white"
+                      >
+                        <X className="h-3 w-3" />
+                        ซ่อน
+                      </button>
+                    </div>
+                  </div>
+
+                  {ep.sampleBody && (
+                    <div className="mt-2.5 rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
+                      <p className="font-mono text-[10px] font-bold uppercase text-amber-300">
+                        Request Payload (JSON):
+                      </p>
+                      <pre className="mt-1 overflow-auto font-mono text-[11px] text-slate-300">
+                        {JSON.stringify(ep.sampleBody, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+
+                  <pre className="mt-2.5 max-h-80 overflow-auto rounded-lg bg-slate-900/50 p-3 font-mono text-[11px] leading-relaxed text-emerald-300">
+                    {result.formattedBody}
+                  </pre>
+                </div>
               )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ export interface OpenApiEndpointSummary {
   authRequired:
     "PUBLIC" | "CITIZEN_OR_STAFF" | "OFFICER_RBAC" | "EXECUTIVE_OR_ADMIN" | "SYSTEM_ADMIN";
   tryableInBrowser?: boolean;
+  sampleBody?: Record<string, unknown>;
 }
 
 export const OPENAPI_ENDPOINTS_CATALOG: OpenApiEndpointSummary[] = [
@@ -78,6 +79,13 @@ export const OPENAPI_ENDPOINTS_CATALOG: OpenApiEndpointSummary[] = [
     tag: "Building Permit (พ.ร.บ. ควบคุมอาคาร)",
     summaryTh: "คำนวณพื้นที่อาคารและอัตราค่าธรรมเนียมใบอนุญาต/ค่าตรวจแบบแปลนตามกฎกระทรวงอัตโนมัติ",
     authRequired: "PUBLIC",
+    tryableInBrowser: true,
+    sampleBody: {
+      workType: "CONSTRUCTION",
+      buildingUsageType: "RESIDENTIAL_SMALL",
+      floorsCount: 2,
+      totalAreaSqm: 180,
+    },
   },
   {
     method: "POST",
