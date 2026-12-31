@@ -1,0 +1,11 @@
+node_modules
+.next
+.data
+.git
+.github
+coverage
+.env
+.env.*
+!.env.example
+*.md
+src/__tests__

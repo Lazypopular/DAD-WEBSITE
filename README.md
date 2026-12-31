@@ -60,3 +60,13 @@
    - โครงสร้างตารางฐานข้อมูลหลัก (Core Database Entities: Users/RBAC, Form Builder, Workflow Engine, Building Permit Applications, Documents/Markups, Permits/Signatures, Audit Logs)
    - แผนการแบ่งเฟสพัฒนา (Phase 1–5) ให้สอดคล้องกับ MVP Scope และงวดการส่งมอบงาน TOR (งวดที่ 1–3)
    - ข้อตกลงระดับการให้บริการ (SLA) และการเตรียมความพร้อมก่อนตรวจรับงาน
+
+---
+
+## ชุดเอกสารส่งมอบงานตามข้อกำหนด TOR ข้อ 4 (Project Deliverables)
+
+- **[คู่มือการใช้งานสำหรับประชาชนและนิติบุคคล](./docs/USER_MANUAL_CITIZEN.md)**
+- **[คู่มือการปฏิบัติงานสำหรับเจ้าหน้าที่และผู้บริหาร อปท.](./docs/USER_MANUAL_OFFICER.md)**
+- **[คู่มือสำหรับผู้ดูแลระบบและคู่มือเทคนิคการติดตั้งใช้งานจริง](./docs/ADMIN_AND_TECHNICAL_MANUAL.md)**
+- **[รายงานมาตรการความมั่นคงปลอดภัยและการเตรียมความพร้อมรับการตรวจ VA / Pentest (OWASP Top 10)](./docs/SECURITY_AND_PENTEST_READINESS.md)**
+- **เอกสารจำเพาะ OpenAPI 3.1.0:** เปิดดูผ่านหน้าเว็บที่ `/api-docs` หรือดาวน์โหลด JSON ที่ `/api/v1/openapi.json`

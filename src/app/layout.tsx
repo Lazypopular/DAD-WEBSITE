@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Sarabun } from "next/font/google";
 import "./globals.css";
 import { TopNav } from "@/components/layout/TopNav";
@@ -37,8 +38,18 @@ export default function RootLayout({
                 • บันทึก Audit Log ตาม พ.ร.บ. คอมพิวเตอร์ฯ
               </p>
             </div>
-            <div className="flex items-center gap-4 text-slate-300">
-              <span>RESTful Open API v1</span>
+            <div className="flex flex-wrap items-center gap-4 text-slate-300">
+              <Link
+                href="/api-docs"
+                prefetch={false}
+                className="font-semibold text-amber-300 hover:underline"
+              >
+                OpenAPI 3.1 Docs
+              </Link>
+              <span>•</span>
+              <Link href="/verify" prefetch={false} className="hover:text-white hover:underline">
+                ตรวจสอบใบอนุญาต QR
+              </Link>
               <span>•</span>
               <span>Responsive e-Service</span>
             </div>

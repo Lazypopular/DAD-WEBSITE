@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { verifySameOriginMutation } from "@/lib/security";
 import {
   SESSION_COOKIE_NAME,
   getDefaultPortalPath,
@@ -8,6 +9,30 @@ import { EXECUTIVE_DASHBOARD_ROLES, OFFICER_PORTAL_ROLES } from "@/modules/auth/
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  // 1. OWASP CSRF Origin Protection on all mutating /api/v1/* endpoints
+  if (pathname.startsWith("/api/v1/")) {
+    const csrf = verifySameOriginMutation(request);
+    if (!csrf.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "CSRF_ORIGIN_MISMATCH",
+            message: "ไม่อนุญาตให้ส่งคำสั่งแก้ไขข้อมูลข้ามโดเมน (CSRF Protection)",
+          },
+          meta: {
+            requestId: "req_csrf_blocked",
+            timestamp: new Date().toISOString(),
+          },
+        },
+        { status: 403 },
+      );
+    }
+    return NextResponse.next();
+  }
+
+  // 2. Portal Route RBAC Guards
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
@@ -51,5 +76,5 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/citizen/:path*", "/officer/:path*", "/admin/:path*"],
+  matcher: ["/citizen/:path*", "/officer/:path*", "/admin/:path*", "/api/v1/:path*"],
 };

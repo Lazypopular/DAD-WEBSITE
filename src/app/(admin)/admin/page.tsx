@@ -89,8 +89,21 @@ export default async function AdminAndAuditPage() {
                 <GitBranchPlus className="h-4 w-4 text-gov-gold" />
                 ตั้งค่าเส้นทางอนุมัติ (Workflow)
               </Link>
+              <a
+                href="/api/v1/admin/audit-export?days=90"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-50"
+              >
+                ส่งออก Audit 90 วัน (JSON)
+              </a>
             </>
           )}
+          <Link
+            href="/api-docs"
+            prefetch={false}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-gov-teal bg-white px-3.5 py-2.5 text-xs font-bold text-gov-teal shadow-sm hover:bg-teal-50"
+          >
+            OpenAPI 3.1 Specs
+          </Link>
         </div>
       </div>
 
